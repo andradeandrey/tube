@@ -1,31 +1,39 @@
-# Releases e binários
+# Releases and binaries
 
-`./build.sh <versão>` gera em `dist/` um binário por plataforma e o arquivo
-`SHA256SUMS`.
+[Português](release.pt-BR.md)
 
-| arquivo | plataforma |
+`./build.sh <version>` writes one binary per platform and a `SHA256SUMS` file
+to `dist/`.
+
+| file | platform |
 |---|---|
-| `tube-<versão>-linux-amd64` | Linux x86-64 |
-| `tube-<versão>-linux-arm64` | Linux ARM de 64 bits |
-| `tube-<versão>-linux-armv7` | Linux ARM de 32 bits com FPU (Raspberry Pi 2 em diante) |
-| `tube-<versão>-linux-armv6` | Linux ARM de 32 bits (Raspberry Pi 1 e Zero) |
-| `tube-<versão>-linux-riscv64` | Linux RISC-V de 64 bits |
-| `tube-<versão>-darwin-arm64` | macOS em Apple Silicon |
-| `tube-<versão>-darwin-amd64` | macOS em Intel |
-| `tube-<versão>-windows-amd64.exe` | Windows x86-64 |
-| `tube-<versão>-windows-arm64.exe` | Windows ARM |
-| `tube-<versão>-freebsd-amd64` | FreeBSD x86-64 |
+| `tube-<version>-linux-amd64` | Linux x86-64 |
+| `tube-<version>-linux-arm64` | 64-bit ARM Linux |
+| `tube-<version>-linux-armv7` | 32-bit ARM Linux with FPU (Raspberry Pi 2 and later) |
+| `tube-<version>-linux-armv6` | 32-bit ARM Linux (Raspberry Pi 1 and Zero) |
+| `tube-<version>-linux-riscv64` | 64-bit RISC-V Linux |
+| `tube-<version>-darwin-arm64` | macOS on Apple Silicon |
+| `tube-<version>-darwin-amd64` | macOS on Intel |
+| `tube-<version>-windows-amd64.exe` | Windows x86-64 |
+| `tube-<version>-windows-arm64.exe` | Windows on ARM |
+| `tube-<version>-freebsd-amd64` | FreeBSD x86-64 |
 
-## Como reproduzir
+## How to reproduce
 
-Os binários são compilados sem CGO, com `-trimpath` e `-buildid=` vazio. Com a
-mesma versão do Go e o mesmo commit, `./build.sh` deve produzir os mesmos
-bytes. A versão do Go usada em cada release está nas notas da release.
+The binaries are built without CGO, with `-trimpath` and an empty `-buildid=`.
+With the same Go version and the same commit, `./build.sh` should produce the
+same bytes. The Go version used for each release is in the release notes.
 
     git checkout v0.2.0
     ./build.sh v0.2.0
     shasum -a 256 -c dist/SHA256SUMS
 
-Os binários não são assinados. O `SHA256SUMS` protege contra download
-corrompido, não contra uma release adulterada na origem: para isso, compile do
-código e compare os hashes.
+The binaries are not signed. `SHA256SUMS` protects against a corrupted
+download, not against a release tampered with at the source: for that, build
+from the code and compare the hashes.
+
+## What was actually run
+
+For v0.2.0, the Linux amd64, arm64, armv7, armv6 and riscv64 binaries and the
+macOS arm64 binary were executed and produced the same stream for the example.
+The Windows, FreeBSD and macOS Intel binaries were only compiled.

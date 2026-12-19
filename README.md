@@ -91,7 +91,7 @@ p, err := tube.Pack("temperatura", data, 0.1, tube.Opcoes{Keyframe: 600, Limiare
 
 The channel functions (`EncodeChannelV4`, `EncodeChannelV4Seek`,
 `EncodeChannelV4AltaGarantido` and the others) are described in
-[docs/como-funciona.md](docs/como-funciona.md) (in Portuguese).
+[docs/how-it-works.md](docs/how-it-works.md).
 
 ### A note on names
 
@@ -147,7 +147,7 @@ This repository was private until December 2026. We opened it for two reasons.
 
 Release binaries are built with `-trimpath`, without CGO and without a build
 ID, so that the same Go version produces the same bytes. See
-[docs/release.md](docs/release.md) (in Portuguese).
+[docs/release.md](docs/release.md).
 
 ## License
 

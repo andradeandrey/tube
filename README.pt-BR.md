@@ -84,7 +84,7 @@ p, err := tube.Pack("temperatura", dados, 0.1, tube.Opcoes{Keyframe: 600, Limiar
 
 As funções de canal (`EncodeChannelV4`, `EncodeChannelV4Seek`,
 `EncodeChannelV4AltaGarantido` e as outras) estão documentadas em
-[docs/como-funciona.md](docs/como-funciona.md).
+[docs/como-funciona.pt-BR.md](docs/como-funciona.pt-BR.md).
 
 ## Por que o codificador é aberto
 
@@ -127,7 +127,7 @@ Este repositório foi privado até dezembro de 2026. Abrimos por dois motivos.
 
 Os binários de release são compilados com `-trimpath`, sem CGO e sem
 identificador de build, para que a mesma versão do Go produza os mesmos bytes.
-Veja [docs/release.md](docs/release.md).
+Veja [docs/release.pt-BR.md](docs/release.pt-BR.md).
 
 ## Licença
 

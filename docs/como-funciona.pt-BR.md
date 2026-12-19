@@ -1,5 +1,7 @@
 # Como o codificador funciona
 
+[English](how-it-works.md)
+
 O formato, isto é, como ler um stream, está em
 [tube-verify/v4](https://github.com/andradeandrey/tube-verify/tree/main/v4). O
 formato garante `|original − reconstrução| ≤ ε` para qualquer escolha do
