@@ -1,13 +1,14 @@
 # tube
 
-Codificador do formato TUBE v4: comprime séries temporais com **erro máximo por
-amostra (±ε) conferido antes de entregar**. O pacote que sai daqui é conferido
-por qualquer pessoa com o [tube-verify](https://github.com/andradeandrey/tube-verify),
-sem confiar em quem comprimiu.
+Encoder for the TUBE v4 format: compresses time series with a **maximum
+per-sample error (±ε) that is checked before the package is handed over**.
+Anyone can check the resulting package with
+[tube-verify](https://github.com/andradeandrey/tube-verify), without trusting
+whoever compressed it.
 
-[English](README.en.md)
+[Português](README.pt-BR.md)
 
-    tube pack exemplo/temperatura.csv 0.1 saida/temperatura --limiar 25
+    tube pack exemplo/temperatura.csv 0.1 out/temperatura --limiar 25
 
     temperatura: 2880 amostras, ε=±0.1 conferido em toda amostra válida
       2850 válidas, 30 lacunas (NaN), máscara 12 B
@@ -15,120 +16,139 @@ sem confiar em quem comprimiu.
       stream 521 B + índice 12 B + máscara 12 B + remendo 45 B = 590 B (39.1× menor que float64 cru)
       erro máximo medido 0.1
 
-O sinal do exemplo é sintético e liso. A razão de compressão depende do sinal e
-do ε; meça no seu dado.
+The tool prints in Portuguese. That output reads: 2880 samples, ε=±0.1 checked
+on every valid sample; 2850 valid, 30 gaps; exact threshold 25 with 21 samples
+corrected; 590 bytes in total, 39.1× smaller than raw float64; maximum measured
+error 0.1.
 
-## O que ele garante
+The example signal is synthetic and smooth. The compression ratio depends on the
+signal and on ε; measure it on your own data.
 
-- **Bound pela letra.** `Pack` só devolve o pacote depois de decodificá-lo e
-  conferir `|original − reconstrução| ≤ ε` em toda amostra válida.
-- **Lacuna não vira dado.** NaN no original vai para uma máscara sem perda
-  (`.lac`). A reconstrução devolve NaN ali, nunca um valor interpolado.
-- **Limiar exato, se declarado.** Com `--limiar θ`, a decisão "valor ≤ θ" dá o
-  mesmo resultado no original e na reconstrução, em toda amostra.
-- **Mesmos bytes em qualquer plataforma.** O stream é função da entrada. Os
-  testes exigem identidade byte a byte com os vetores congelados do tube-verify.
+## What it guarantees
 
-O que ele **não** garante está em [Limites](#limites).
+- **Bound to the letter.** `Pack` only returns the package after decoding it and
+  checking `|original − reconstruction| ≤ ε` on every valid sample.
+- **A gap never becomes data.** NaN in the input goes to a lossless mask
+  (`.lac`). Reconstruction returns NaN there, never an interpolated value.
+- **Exact threshold, when declared.** With `--limiar θ`, the decision
+  "value ≤ θ" gives the same result on the original and on the reconstruction,
+  for every sample.
+- **Same bytes on every platform.** The stream is a function of the input. The
+  tests require byte identity with the frozen vectors in tube-verify.
 
-## Instalar
+What it does **not** guarantee is under [Limits](#limits).
 
-Binários para Linux, macOS e Windows estão na
-[página de releases](https://github.com/andradeandrey/tube/releases), com
-`SHA256SUMS`. Para conferir o download:
+## Install
+
+Binaries for Linux, macOS, Windows and FreeBSD are on the
+[releases page](https://github.com/andradeandrey/tube/releases), with
+`SHA256SUMS`. To check a download:
 
     shasum -a 256 -c SHA256SUMS --ignore-missing
 
-Ou compile (Go 1.23 ou mais novo):
+Or build it (Go 1.23 or newer):
 
     go install github.com/andradeandrey/tube/cmd/tube@latest
 
-## Usar
+## Usage
 
-    tube pack <csv[.gz]> <bound> <prefixo> [--keyframe N] [--col N] [--alta] [--limiar θ1,θ2,…]
+    tube pack <csv[.gz]> <bound> <prefix> [--keyframe N] [--col N] [--alta] [--limiar θ1,θ2,…]
 
-| opção | o que faz |
+| option | what it does |
 |---|---|
-| `<bound>` | o ε: erro máximo aceito por amostra, na unidade do dado |
-| `--keyframe N` | amostras por bloco (GOP), padrão 600. Bloco menor: consulta toca menos bytes. Bloco maior: stream menor |
-| `--col N` | coluna do CSV. Sem a opção, usa a primeira coluna com números |
-| `--alta` | tenta preditores de ordem alta. Só compensa em sinal muito liso (efeméride, trajetória calculada) |
-| `--limiar θ1,θ2` | limiares em que a decisão "valor ≤ θ" tem de sair exata |
+| `<bound>` | ε: the maximum error accepted per sample, in the unit of the data |
+| `--keyframe N` | samples per block (GOP), default 600. Smaller block: a query touches fewer bytes. Larger block: smaller stream |
+| `--col N` | CSV column. Without it, the first column that has numbers |
+| `--alta` | tries high-order predictors. Only pays off on very smooth signals (ephemerides, computed trajectories) |
+| `--limiar θ1,θ2` | thresholds for which the decision "value ≤ θ" must come out exact |
 
-No CSV, escreva `NaN` onde falta amostra. Linha sem número é pulada como
-cabeçalho e não vira lacuna.
+In the CSV, write `NaN` where a sample is missing. A line with no number is
+skipped as a header and does not become a gap.
 
-Sai um pacote:
+The output is a package:
 
-| arquivo | o que é |
+| file | what it is |
 |---|---|
-| `<nome>.v4s` | stream, em blocos decodificáveis isoladamente |
-| `<nome>.idx` | índice: mínimo e máximo da reconstrução por bloco |
-| `<nome>.manifest.json` | n, ε, tamanho do bloco e SHA-256 de cada peça |
-| `<nome>.lac` | só com lacunas: onde elas estavam |
-| `<nome>.lim` | só com limiares: o remendo que deixa a decisão exata |
+| `<name>.v4s` | stream, in blocks that decode on their own |
+| `<name>.idx` | index: minimum and maximum of the reconstruction per block |
+| `<name>.manifest.json` | n, ε, block size and the SHA-256 of each piece |
+| `<name>.lac` | only with gaps: where they were |
+| `<name>.lim` | only with thresholds: the patch that makes the decision exact |
 
-Para conferir, reconstruir e consultar:
+To verify, reconstruct and query:
 
-    tube-verify verify   saida/temperatura.manifest.json exemplo/temperatura.csv
-    tube-verify recon    saida/temperatura.manifest.json volta.csv
-    tube-verify consulta saida/temperatura.manifest.json --acima 27.5
-    tube-verify limiar   saida/temperatura.manifest.json --theta 25
+    tube-verify verify   out/temperatura.manifest.json exemplo/temperatura.csv
+    tube-verify recon    out/temperatura.manifest.json back.csv
+    tube-verify consulta out/temperatura.manifest.json --acima 27.5
+    tube-verify limiar   out/temperatura.manifest.json --theta 25
 
-### Como biblioteca
+### As a library
 
 ```go
-p, err := tube.Pack("temperatura", dados, 0.1, tube.Opcoes{Keyframe: 600, Limiares: []float64{25}})
+p, err := tube.Pack("temperatura", data, 0.1, tube.Opcoes{Keyframe: 600, Limiares: []float64{25}})
 // p.Stream, p.Index, p.ManifestJSON, p.Lacunas, p.Remendo
 ```
 
-As funções de canal (`EncodeChannelV4`, `EncodeChannelV4Seek`,
-`EncodeChannelV4AltaGarantido` e as outras) estão documentadas em
-[docs/como-funciona.md](docs/como-funciona.md).
+The channel functions (`EncodeChannelV4`, `EncodeChannelV4Seek`,
+`EncodeChannelV4AltaGarantido` and the others) are described in
+[docs/como-funciona.md](docs/como-funciona.md) (in Portuguese).
 
-## Por que o codificador é aberto
+### A note on names
 
-Este repositório foi privado até dezembro de 2026. Abrimos por dois motivos.
+Identifiers, flags and code comments are in Portuguese. A short glossary:
 
-1. **Quem vende medição como prova não pode pedir confiança no codificador.**
-   O verificador já era aberto e basta para conferir um pacote. Mas ele confere
-   o que chegou, não o que deixou de chegar. Para saber o que o codificador
-   decide registrar, é preciso ler o codificador.
-2. **O segredo não existia.** O decodificador aberto define o formato e os
-   vetores congelados funcionam como especificação executável. Num teste nosso,
-   um agente de IA com acesso só ao repositório público do verificador
-   reescreveu este codificador em cerca de dez minutos: 55 de 55 vetores
-   idênticos e 109 de 125 casos idênticos em séries novas, todos válidos. Foi
-   uma execução só, com isolamento por instrução. Bastou para decidir.
+| in the code | meaning |
+|---|---|
+| `lacuna` | gap: a missing sample |
+| `limiar` | threshold |
+| `remendo` | patch: the side file that makes a threshold decision exact |
+| `garantido` | guaranteed: the bound was checked after encoding |
+| `alta` | high order (predictor) |
+| `consulta`, `acima`, `abaixo`, `entre` | query, above, below, between |
 
-## Limites
+## Why the encoder is open
 
-- **Um canal por pacote**, formato v4.
-- **Sem os originais, ε é afirmação de quem comprimiu.** A prova do bound exige
-  os originais na mão de quem confere.
-- **O pacote prova o que foi entregue, não o que foi omitido.** A máscara de
-  lacunas declara onde não há dado, mas nada aqui impede um produtor de cortar
-  o começo ou o fim de uma série antes de empacotar.
-- **Memória em microcontrolador.** O código compila e passa nos vetores em
-  alvos de 32 bits com ponto flutuante por software (ARMv5, ARMv6, ARMv7 e
-  RISC-V rv32imac, em emulador). `EncodeChannelV4Seek` não cabe em 64 KB de
-  RAM: ele roda dois codificadores de entropia ao mesmo tempo e aloca a cada
-  bloco. Não foi testado em hardware físico.
-- **As funções sem `Garantido` no nome não conferem o bound.** Em valores muito
-  altos (por volta de 10⁷ com ε de 10⁻³), o arredondamento de ponto flutuante
-  pode passar do ε por uma fração ínfima. `Pack` e as funções `…Garantido`
-  conferem e corrigem.
-- **Sem medição de velocidade publicada** para outras máquinas além da nossa.
+This repository was private until December 2026. We opened it for two reasons.
 
-## Desenvolvimento
+1. **Whoever sells measurement as evidence cannot ask for trust in the
+   encoder.** The verifier was already open and is enough to check a package.
+   But it checks what arrived, not what failed to arrive. To know what the
+   encoder decides to record, you have to read the encoder.
+2. **The secret was not there.** The open decoder defines the format, and the
+   frozen vectors work as an executable specification. In a test of ours, an AI
+   agent with access only to the public verifier repository rewrote this
+   encoder in about ten minutes: 55 of 55 vectors identical, and 109 of 125
+   cases identical on unseen series, all of them valid. It was a single run,
+   with isolation by instruction only. That was enough to decide.
+
+## Limits
+
+- **One channel per package**, format v4.
+- **Without the originals, ε is a claim by whoever compressed.** Proving the
+  bound requires the originals in the hands of whoever checks.
+- **A package proves what was delivered, not what was left out.** The gap mask
+  declares where there is no data, but nothing here stops a producer from
+  cutting the start or the end of a series before packing.
+- **Memory on microcontrollers.** The code compiles and passes the vectors on
+  32-bit targets with software floating point (ARMv5, ARMv6, ARMv7 and RISC-V
+  rv32imac, under emulation). `EncodeChannelV4Seek` does not fit in 64 KB of
+  RAM: it runs two entropy coders at once and allocates on every block. It has
+  not been tested on physical hardware.
+- **Functions without `Garantido` in the name do not check the bound.** On very
+  large values (around 10⁷ with ε of 10⁻³), floating-point rounding can exceed
+  ε by a tiny fraction. `Pack` and the `…Garantido` functions check and
+  correct.
+- **No published speed measurements** for machines other than ours.
+
+## Development
 
     go test ./...
-    ./build.sh v0.2.0        # binários de release em dist/
+    ./build.sh v0.2.0        # release binaries in dist/
 
-Os binários de release são compilados com `-trimpath`, sem CGO e sem
-identificador de build, para que a mesma versão do Go produza os mesmos bytes.
-Veja [docs/release.md](docs/release.md).
+Release binaries are built with `-trimpath`, without CGO and without a build
+ID, so that the same Go version produces the same bytes. See
+[docs/release.md](docs/release.md) (in Portuguese).
 
-## Licença
+## License
 
-Apache-2.0. Veja `LICENSE`.
+Apache-2.0. See `LICENSE`.
